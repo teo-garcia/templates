@@ -208,7 +208,9 @@ matrix, cost record, rollback proof, or teardown proof exists yet.
 | Route states | Loading, error with recovery, and not-found behavior use framework-native boundaries.                 |
 | Theme        | Web templates provide light, dark, and system modes.                                                  |
 | Titles       | Page titles use the `{shortName} &#124; {page}` pattern.                                              |
-| Verification | Unit tests, production build, and a Playwright smoke covering the app shell and health behavior.      |
+| Not found    | Unknown pages render the not-found UI with HTTP `404`.                                                |
+| Operations   | Server-rendered templates expose `/api/metrics` (`http_requests_total` and `http_request_duration_seconds` by `method`, bounded `route` pattern, and `status`; `METRICS_ENABLED=false` returns `404`), validate or generate an echoed `x-request-id`, write JSON request logs in production, export OTLP traces only when `OTEL_ENABLED=true`, answer malformed paths promptly with `400` or `404`, and shut down gracefully. Served static files keep an asset route label, including `304` revalidations; `redirect` and `unmatched` cover only requests no route or asset served. |
+| Verification | Unit tests, production build, and a Playwright smoke covering the app shell and health behavior; server-rendered templates also run the shared web conformance with `telemetry: true`. |
 
 React templates keep components, hooks, and test helpers local. Next.js is the
 visual reference, but matching its internal file structure is not required.
@@ -288,11 +290,12 @@ adds durable bounded storage, collector-side sampling, explicit resource and
 cardinality limits, authenticated Grafana plus loopback-only host access,
 static HTTP/TLS probes, 30-day SLO recording rules, Alertmanager-compatible
 routing, generated reliability dashboards, and a credential-free
-outage/recovery drill. The Active work item remains open until the four
-server-rendered web applications expose their application signals, real static
-deployments provide targets and access signals, every deployment installs a
-tested notification receiver, and a live small-load cost/restore review is
-recorded.
+outage/recovery drill. The four server-rendered web applications now expose the
+web operations contract above, enforced by the shared web conformance suite.
+The Active work item remains open until every deployment installs a tested
+notification receiver, real static deployments provide targets and access
+signals, and a live small-load cost/restore review is recorded; the last two
+depend on the AWS application distribution item.
 
 ## Approved exceptions
 
