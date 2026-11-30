@@ -5,6 +5,12 @@ inputs:
   base_url:
     description: Base URL of the running web application
     required: true
+  telemetry:
+    description: >-
+      Also verify the server-rendered telemetry contract (request ids, /api/metrics,
+      bounded route labels, prompt answers to malformed paths). Static sites leave it off.
+    required: false
+    default: "false"
 
 runs:
   using: node24
