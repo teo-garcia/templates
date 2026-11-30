@@ -38,7 +38,7 @@ an unverified implementation complete.
 
 | Lane                     | Repositories                                                                                                                                                       |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Web                      | `next-template-fullstack`, `react-router-template-fullstack`, `tanstack-template-fullstack`, `astro-template-fullstack`                                            |
+| Web                      | `next-template-fullstack`, `react-router-template-fullstack`, `tanstack-template-fullstack`, `astro-template-fullstack`, `angular-template-fullstack`                                            |
 | Mobile                   | `expo-template-mobile`                                                                                                                                             |
 | Backend monolith         | `nest-template-monolith`, `adonis-template-monolith`, `fastapi-template-monolith`, `django-template-monolith`, `spring-template-monolith`, `gin-template-monolith` |
 | TypeScript shared config | `eslint-config-shared`, `prettier-config-shared`, `tsconfig-shared`, `vitest-config-shared`                                                                        |
@@ -70,7 +70,7 @@ gate.
 
 | Lifecycle  | Repositories or directions                                                                                         |
 | ---------- | ------------------------------------------------------------------------------------------------------------------ |
-| Planned    | `angular-template-fullstack`, `click-template-layered`, `commander-template-layered`, AI/LLM reference application |
+| Planned    | `click-template-layered`, `commander-template-layered`, AI/LLM reference application |
 | Incubating | `terraform-template-baseline`, `helm-template-baseline`                                                            |
 | Archived   | `archived/react-shared`, `archived/react-native-shared`, `archived/ts-core`, `archived/python-core`                |
 
@@ -162,7 +162,7 @@ its canonical build artifact without changing framework internals:
 
 | Profile             | Active consumers                                                                                                                     | Required contract                                                                                                                        |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Container service   | All six backend monoliths plus `next-template-fullstack`, `react-router-template-fullstack`, and `tanstack-template-fullstack`       | Immutable OCI image, explicit port and health path, environment and secret boundaries, dependency wiring, migration step, and rollback. |
+| Container service   | All six backend monoliths plus `next-template-fullstack`, `react-router-template-fullstack`, `tanstack-template-fullstack`, and `angular-template-fullstack`       | Immutable OCI image, explicit port and health path, environment and secret boundaries, dependency wiring, migration step, and rollback. |
 | Static web          | `astro-template-fullstack` and the Expo web export                                                                                    | Versioned static artifact, routing and TLS boundary, cache behavior, configuration injection, health smoke, and atomic rollback.        |
 | Native mobile       | Expo iOS and Android                                                                                                                  | Remains owned by Expo-native tooling; AWS distribution work must not claim, publish, or replace native releases.                         |
 
@@ -189,9 +189,10 @@ Offline plans, mocked tests, and local emulation are valuable evidence but must
 never be described as a live deployment.
 
 The checked offline baseline now lives in `terraform-template-baseline`: its
-default plan creates zero resources, its catalog covers all 11 Active
-applications, and mocked plan-only tests exercise every consumer. The three
-server-rendered web templates publish immutable images only on explicit `v*`
+default plan creates zero resources, its catalog covers 11 of the 12 Active
+applications (`angular-template-fullstack` is not in it yet), and mocked
+plan-only tests exercise every catalog consumer. The four server-rendered web
+templates publish immutable images only on explicit `v*`
 tags, while Astro and Expo web retain versioned static artifacts. Spring exposes
 a finite same-image Flyway runner. This completes the credential-free authoring
 slice; the Active work item remains open because no owner-authorized live AWS
@@ -287,7 +288,7 @@ adds durable bounded storage, collector-side sampling, explicit resource and
 cardinality limits, authenticated Grafana plus loopback-only host access,
 static HTTP/TLS probes, 30-day SLO recording rules, Alertmanager-compatible
 routing, generated reliability dashboards, and a credential-free
-outage/recovery drill. The Active work item remains open until the three
+outage/recovery drill. The Active work item remains open until the four
 server-rendered web applications expose their application signals, real static
 deployments provide targets and access signals, every deployment installs a
 tested notification receiver, and a live small-load cost/restore review is
@@ -357,7 +358,7 @@ separate roadmap is needed.
 | Blocked | P2      | Python upstream compatibility  | Lift three holds as soon as upstream support lands, each as one verified change. (1) Python 3.15: move CI, `.python-version`, `requires-python`, Docker images, and mypy/ruff targets together; uvicorn (declares 3.14), gunicorn (3.13), and asyncpg (3.14) do not declare 3.15 yet. (2) FastAPI `<0.137`: FastAPI 0.137 nests included routers and slowapi 0.1.10 cannot see them, so rate limiting silently stops. (3) SQLAlchemy `<2.1`: opentelemetry-instrumentation-sqlalchemy supports `<2.1.0` only. Each hold is commented in `fastapi-template-monolith/pyproject.toml`. | (1) uvicorn, gunicorn, and asyncpg declare 3.15 on PyPI, CI logs show the 3.15 interpreter, and database-backed suites, image smoke, and the Python shared-consumer job pass. (2) `tests/test_rate_limit.py` passes on the newest FastAPI. (3) `tests/test_telemetry.py` passes on the newest SQLAlchemy. |
 | Next   | P1       | Behavioral quality gates       | Every enforced gate proves it rejects a bad input instead of matching declared configuration text. Known gaps: conformance assertions that read config strings, tool versions pinned in more than one place, and CI jobs that do not assert the interpreter or tool version they actually ran. | Each gate has a negative fixture that must fail; CI records and asserts the resolved interpreter and tool versions. |
 | Next   | P2       | Template depth                 | Raise thin test coverage (Gin 16.9%), align GitHub merge settings (next and react-router allow only rebase merges), prune stale local and remote branches, and add agent instructions, pinned development environments (mise or devcontainer), and unused-code checks (knip or the ecosystem equivalent) to Active templates. | Coverage targets agreed per template and met; repository settings are checked by the portfolio gate; each Active template documents and verifies the added tooling. |
-| Next   | P2       | Template distribution          | Adopters can start from, identify, and follow every Active template: all eleven are GitHub template repositories (adonis, django, and gin are not), each template publishes versioned releases with notes (none has a release, so no image has ever been published), and the portfolio README becomes a catalog of lanes and compatible combinations. | Every Active application is a template repository with at least one tagged release; container templates have a published image with SBOM and provenance; the catalog links each lane to its templates. |
+| Next   | P2       | Template distribution          | Adopters can start from, identify, and follow every Active template: all twelve are GitHub template repositories (adonis, django, and gin are not), each template publishes versioned releases with notes (none has a release, so no image has ever been published), and the portfolio README becomes a catalog of lanes and compatible combinations. | Every Active application is a template repository with at least one tagged release; container templates have a published image with SBOM and provenance; the catalog links each lane to its templates. |
 | Next   | P1       | AWS application distribution   | Turn `terraform-template-baseline` into the AWS reference for every Active application through explicit container-service and static-web profiles; preserve framework-native artifacts, keep native Expo releases separate, and introduce no cross-cloud or paid-only abstraction. | Formatting, validation, linting, security scanning, mocked tests, and deterministic plans pass without credentials for every consumer fixture; an owner-authorized disposable AWS matrix that fits the account's current no-cost allowance proves each app's routing, TLS boundary, secrets, PostgreSQL/Redis wiring where required, migrations, health, rollback, and teardown before live distribution is claimed. |
 | Next   | P2       | Kubernetes delivery            | Activate `helm-template-baseline` as a separate delivery layer for every container-service consumer, reusing immutable application images and keeping cluster provisioning, static sites, and Expo native releases out of the chart contract. | Chart linting, schema validation, render tests for every consumer, and a disposable local cluster smoke prove probes, configuration and secret wiring, resources, autoscaling, disruption handling, ingress/TLS, migration execution, observability attachment, rollback, and teardown without requiring a paid cluster. |
 | Next   | P1       | Microservices resumption       | Resume only the existing NestJS and FastAPI services as a bounded reliability slice; do not add framework variants or business-demo breadth.                                         | Governance pause is explicitly lifted for the slice; deployed NATS interoperability proves transactional publication, idempotent consumption, versioned events, retry, dead-letter and replay behavior, trace propagation, SLOs, and rollback. |
