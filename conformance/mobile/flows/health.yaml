@@ -1,0 +1,13 @@
+# Run by conformance/mobile/run.mjs once per health scenario. The app must
+# expose its health state as accessible text on the element whose test
+# identifier is `health-status` without any interaction.
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: health-status
+      text: '.*\b${STATE}\b.*'
+    timeout: 30000
