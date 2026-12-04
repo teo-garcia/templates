@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import {
+  assertIgnoresAccepted,
   assertImmutableActions,
   assertPilotConsumer,
   assertReadOnlyContainerWorkflow,
@@ -275,5 +276,40 @@ test("rejects a release caller with a mismatched policy revision", () => {
         ),
       }),
     /same shared revision/,
+  );
+});
+
+const acceptedGovernance = [
+  "| `demo-template` / `tar@7` | Accept GHSA-aaaa-bbbb-cccc and GHSA-dddd-eeee-ffff through `2027-01-03`. | Reviewed. |",
+  "| `other-template` / `x@1` | Accept GHSA-zzzz-zzzz-zzzz through `2027-06-01`. | Reviewed. |",
+].join("\n");
+const accepted = (overrides) => () =>
+  assertIgnoresAccepted({ repo: "demo-template", governance: acceptedGovernance, ...overrides });
+
+test("accepts ignores backed by the repository's accepted risk", () => {
+  assert.doesNotThrow(
+    accepted({
+      security: "          allow-ghsas: GHSA-aaaa-bbbb-cccc,GHSA-dddd-eeee-ffff\n",
+      workspace: "auditConfig:\n  ignoreGhsas:\n    - GHSA-aaaa-bbbb-cccc\n",
+      trivyignore: "# note\nCVE-2026-1 exp:2027-01-03\n",
+    }),
+  );
+  assert.doesNotThrow(accepted({}));
+});
+
+test("rejects ignores without an accepted risk for that repository", () => {
+  assert.throws(accepted({ security: "allow-ghsas: GHSA-9999-9999-9999\n" }), /without a GOVERNANCE/);
+  assert.throws(
+    accepted({ workspace: "auditConfig:\n  ignoreGhsas:\n    - GHSA-zzzz-zzzz-zzzz\n" }),
+    /GHSA-zzzz-zzzz-zzzz without a GOVERNANCE/,
+  );
+});
+
+test("rejects Trivy ignores that never expire or outlive the accepted risk", () => {
+  assert.throws(accepted({ trivyignore: "CVE-2026-1\n" }), /must expire/);
+  assert.throws(accepted({ trivyignore: "CVE-2026-1 exp:2027-02-01\n" }), /outlives/);
+  assert.throws(
+    () => assertIgnoresAccepted({ repo: "plain-template", governance: acceptedGovernance, trivyignore: "CVE-2026-1 exp:2027-01-01\n" }),
+    /without a GOVERNANCE/,
   );
 });

@@ -129,7 +129,10 @@ GitHub must require the application's canonical CI check and `Security` before
 merging into `main`. Dependency graph must be enabled for dependency review.
 Accepted risks name the affected dependency and advisory, explain the reviewed
 exposure, and have an explicit expiry. The portfolio checks these deadlines
-daily even when there are no code changes.
+daily even when there are no code changes. Scanner ignores (`pnpm`
+`auditConfig.ignoreGhsas`, dependency review `allow-ghsas`, and `.trivyignore`)
+must name an accepted risk for that repository, and Trivy ignores must expire
+no later than it; the delivery conformance rejects anything else.
 
 Gin's application runtime uses Go 1.27.4 or newer. Shared Go tooling requires
 Go 1.26.11 or newer: it stays on the oldest upstream-supported Go release so
@@ -305,7 +308,7 @@ depend on the AWS application distribution item.
 | `gin-template-monolith`     | Serves a self-contained OpenAPI page rather than a bundled Swagger UI dependency.       | Avoids an external runtime asset while preserving `/docs` and `/openapi.json`.                                                  |
 | `fastapi-template-monolith` | May additionally expose `/redoc`.                                                       | It does not replace the canonical documentation paths.                                                                          |
 | `expo-template-mobile`      | Has no manual theme switch.                                                             | Native behavior follows the operating-system color scheme.                                                                      |
-| `expo-template-mobile` / `tar@7.5.24` | Accept the 18 high node-tar advisories fixed only in tar 8 (GHSA-25mm-r35j-6hgm, GHSA-3wwj-8j6r-q339, GHSA-4pf9-5fpx-xmr6, GHSA-6wwr-g865-f46r, GHSA-72fp-85cc-g945, GHSA-7c32-79xj-j3jp, GHSA-98v3-7xjr-fg83, GHSA-9hmx-4f52-v64x, GHSA-ffhw-4r4q-5cwv, GHSA-gvrf-jx37-rjv5, GHSA-hqgx-p3r3-2cfg, GHSA-jmj2-9c5q-vw73, GHSA-mhqm-9wj8-w7r4, GHSA-mpg7-vg3p-wc3m, GHSA-qv2w-fc3h-pm27, GHSA-rgjp-p5j7-w36x, GHSA-wpwg-r92p-fjjh, GHSA-xm6h-2993-3ch9) through `2027-01-03`. | Only `eas-cli@23.2.0` in the developer-only `tools/eas` importer reaches tar and pins tar 7; forcing tar 8 breaks its extraction and template paths, and neither CI nor the app runs it. Ignored through `auditConfig.ignoreGhsas` and an expiring `.trivyignore`. Review on any EAS update or by the deadline. |
+| `expo-template-mobile` / `tar@7.5.24` | Accept the 18 high node-tar advisories fixed only in tar 8 (GHSA-25mm-r35j-6hgm, GHSA-3wwj-8j6r-q339, GHSA-4pf9-5fpx-xmr6, GHSA-6wwr-g865-f46r, GHSA-72fp-85cc-g945, GHSA-7c32-79xj-j3jp, GHSA-98v3-7xjr-fg83, GHSA-9hmx-4f52-v64x, GHSA-ffhw-4r4q-5cwv, GHSA-gvrf-jx37-rjv5, GHSA-hqgx-p3r3-2cfg, GHSA-jmj2-9c5q-vw73, GHSA-mhqm-9wj8-w7r4, GHSA-mpg7-vg3p-wc3m, GHSA-qv2w-fc3h-pm27, GHSA-rgjp-p5j7-w36x, GHSA-wpwg-r92p-fjjh, GHSA-xm6h-2993-3ch9) through `2027-01-03`. | Only `eas-cli@23.2.0` in the developer-only `tools/eas` importer reaches tar and pins tar 7; forcing tar 8 breaks its extraction and template paths, and neither CI nor the app runs it. Ignored through `auditConfig.ignoreGhsas`, dependency review `allow-ghsas`, and an expiring `.trivyignore` (the matching CVE-2026-140230 to 140252 IDs). Review on any EAS update or by the deadline. |
 | Coverage thresholds         | Thresholds may differ by repository.                                                    | Commands, source inclusion, reporters, and honest measurement are shared; a strong suite is not weakened to match a weaker one. |
 
 Exceptions are not defects. Any unlisted failure to meet a required contract is

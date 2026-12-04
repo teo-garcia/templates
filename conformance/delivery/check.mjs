@@ -239,7 +239,45 @@ export const assertPilotConsumer = ({
   }
 };
 
+// Accepted risks live in GOVERNANCE.md rows such as
+// | `repo` / `pkg` | Accept GHSA-... through `YYYY-MM-DD`. | ... |
+// (conformance/governance/check.mjs fails those rows once they expire).
+export const acceptedRisks = (governance, repo) => {
+  const rows = governance
+    .split("\n")
+    .filter((line) => line.startsWith(`| \`${repo}\``) && line.includes("GHSA-"));
+  const ghsas = new Set(rows.flatMap((row) => row.match(/GHSA(?:-[a-z0-9]{4}){3}/g)));
+  const deadlines = rows.flatMap((row) => row.match(/through `(\d{4}-\d{2}-\d{2})`/)?.[1] ?? []);
+  return { ghsas, latestDeadline: deadlines.sort().at(-1) };
+};
+
+// Every advisory a repository tells a scanner to ignore must be an accepted
+// risk for that repository, and every Trivy ignore must expire no later than
+// the accepted risk, so an exception can never outlive its governance row.
+export const assertIgnoresAccepted = ({ repo, governance, security = "", workspace = "", trivyignore = "" }) => {
+  const { ghsas, latestDeadline } = acceptedRisks(governance, repo);
+  const allowed = security.match(/allow-ghsas:\s*(.+)/)?.[1] ?? "";
+  const ignoreBlock = workspace.match(/^\s*ignoreGhsas:\n((?:\s+- .+\n?)+)/m)?.[1] ?? "";
+  const ignored = [...`${allowed}\n${ignoreBlock}`.matchAll(/GHSA(?:-[a-z0-9]{4}){3}/g)].map(([id]) => id);
+
+  for (const id of ignored) {
+    assert.ok(ghsas.has(id), `${repo} ignores ${id} without a GOVERNANCE.md accepted risk`);
+  }
+
+  const trivyEntries = trivyignore
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith("#"));
+  for (const entry of trivyEntries) {
+    const expiry = entry.match(/\bexp:(\d{4}-\d{2}-\d{2})\b/)?.[1];
+    assert.ok(expiry, `${repo} .trivyignore entry must expire: ${entry}`);
+    assert.ok(latestDeadline, `${repo} has a .trivyignore without a GOVERNANCE.md accepted risk`);
+    assert.ok(expiry <= latestDeadline, `${repo} .trivyignore entry outlives its accepted risk: ${entry}`);
+  }
+};
+
 const root = fileURLToPath(new URL("../..", import.meta.url));
+const governanceSource = await readFile(`${root}/GOVERNANCE.md`, "utf8");
 const containerSource = await readFile(
   `${root}/.github/workflows/reusable-container-verification.yml`,
   "utf8",
@@ -357,6 +395,19 @@ for (const consumer of consumers) {
           ? undefined
           : "npm-audit";
   assertSecurityConsumer(pilotSecuritySource, consumer.name, auditJob);
+
+  const optional = (file) =>
+    readFile(`${consumerRoot}/${file}`, "utf8").catch((error) => {
+      if (error.code === "ENOENT") return "";
+      throw error;
+    });
+  assertIgnoresAccepted({
+    repo: consumer.directory,
+    governance: governanceSource,
+    security: pilotSecuritySource,
+    workspace: await optional("pnpm-workspace.yaml"),
+    trivyignore: await optional(".trivyignore"),
+  });
 }
 
 console.log(
